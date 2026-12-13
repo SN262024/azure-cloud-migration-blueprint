@@ -1,25 +1,25 @@
-# Azure Cloud Migration Blueprint & Cutover Runbook
+# Azure Cloud Migration & BCDR Blueprint
 
-![Microsoft Azure](https://img.shields.io/badge/Microsoft_Azure-Migration_Blueprint-0078D4?style=for-the-badge&logo=microsoftazure&logoColor=white)
-![Architecture](https://img.shields.io/badge/Architecture-CAF_%26_Hub--Spoke-00D2FF?style=for-the-badge)
-![Runbook](https://img.shields.io/badge/Operations-Cutover_%26_HA-A78BFA?style=for-the-badge)
+![Microsoft Azure](https://img.shields.io/badge/Microsoft_Azure-Migration_%26_BCDR-0078D4?style=for-the-badge&logo=microsoftazure&logoColor=white)
+![Architecture](https://img.shields.io/badge/Architecture-Front_Door_%26_Hub--Spoke-00D2FF?style=for-the-badge)
+![BCDR](https://img.shields.io/badge/DR-Active%2FActive_%26_Active%2FPassive-A78BFA?style=for-the-badge)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
-End-to-end **Azure Cloud Migration Architecture Blueprint**, covering workload decision matrices (VM OS-disk/custom-image rehost vs. Docker/AKS `.NET` microservice refactoring), wave planning, pre/during/post-migration checklists, production cutover/rollback runbooks, and pre-cutover validation scripts.
+End-to-end **Azure Cloud Migration, Backup & Disaster Recovery Blueprint**, covering workload decision matrices (VMs/VMSS, Web App/App Services, Functions, AKS/ACS, PostgreSQL/SQL Server/MySQL), wave planning, pre/during/post-migration checklists, cutover/rollback runbooks, Active/Active (India + USA) failover testing, and validation scripts.
 
 ---
 
-## Migration Architecture & Wave Flow
+## Migration & Active/Active BCDR Flow
 
 ```mermaid
 flowchart LR
-    Assess["Workload Assessment & Decision Matrix"] --> Wave0["Wave 0: CAF Landing Zone & Hub-Spoke"]
+    Assess["Workload Decision Matrix (VM/VMSS/PaaS/AKS/DB)"] --> Wave0["Wave 0: CAF Policy, Entra ID/PIM & Hub-Spoke"]
     Wave0 --> Wave1["Wave 1: Custom VM Images & UAT Validation"]
-    Wave1 --> Wave2["Wave 2: Production HA VMs (Zones / AvSets)"]
-    Wave1 --> Wave3["Wave 3: Docker & AKS .NET Microservices"]
+    Wave1 --> Wave2["Wave 2: Production 3-Tier VMs & DB Backup"]
+    Wave1 --> Wave3["Wave 3: AKS .NET Microservices & App Services"]
     Wave2 --> Cutover["Cutover Runbook & Health Checks"]
     Wave3 --> Cutover
-    Cutover --> Monitor["Azure Monitor + Prometheus + Grafana"]
+    Cutover --> BCDR["Active/Active (India & USA Front Door) + Failover Testing"]
 ```
 
 ---
@@ -32,10 +32,11 @@ azure-cloud-migration-blueprint/
 ├── LICENSE
 ├── README.md
 ├── docs/
-│   ├── 01-decision-matrix.md          # Rehost (VM/OS Disk) vs Refactor (Docker/AKS) matrix
+│   ├── 01-decision-matrix.md          # Compute, DB & Storage migration decision matrix
 │   ├── 02-wave-planning.md            # Phased Wave 0-3 migration plan
 │   ├── 03-migration-checklists.md     # Pre, During, and Post-migration checklists
-│   └── 04-cutover-runbook.md          # Cutover sequence & rollback procedure
+│   ├── 04-cutover-runbook.md          # Cutover sequence & rollback procedure
+│   └── 05-bcdr-failover-runbook.md    # VM/DB/Storage Backup, RTO/RPO & Active/Active DR
 └── scripts/
     ├── validate-landing-zone.ps1      # PowerShell Hub-Spoke peering & NSG validator
     └── pre-cutover-healthcheck.sh     # Bash HTTP endpoint readiness verifier
@@ -51,7 +52,7 @@ pwsh ./scripts/validate-landing-zone.ps1 -HubResourceGroup "rg-hub-prod" -SpokeR
 ```
 
 ```bash
-# Verify target service readiness during cutover window
+# Verify target service readiness during cutover or failover drill
 chmod +x ./scripts/pre-cutover-healthcheck.sh
 ./scripts/pre-cutover-healthcheck.sh "https://orders-internal.corp.local/health/ready" 200
 ```
